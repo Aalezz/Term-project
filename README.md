@@ -145,5 +145,5 @@ This project is licensed under the MIT License.
 <div align="center">
   Built with ❤️ using <a href="https://mlflow.org">MLflow</a> · <a href="https://scikit-learn.org">scikit-learn</a> · <a href="https://colab.research.google.com">Google Colab</a>
   <br><br>
-  <i>MLOps Term Project — Alezz Aldumaini (ID: REMOVED)</i>
+  <i>MLOps Term Project — Alezz Aldumaini</i>
 </div>
