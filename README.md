@@ -1,149 +1,55 @@
-<div align="center">
+# Credit card fraud detection with MLflow
 
-# 💳 Credit Card Fraud Detection
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Aalezz/Term-project/blob/main/Term_Project_Alezz_Aldumaini.ipynb)
 
-### MLOps Term Project — End-to-End Fraud Detection Pipeline
+MLOps term project. It finds fraud among 284,807 real card payments, of which only 492 are fraud, and tracks every run and the final model in MLflow.
 
-*Data Preprocessing · Model Training · Experiment Tracking · Model Registry · Performance Monitoring*
+## Results
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue?style=flat-square&logo=python)
-![MLflow](https://img.shields.io/badge/Tracking-MLflow%202.22-0194E2?style=flat-square)
-![Scikit-learn](https://img.shields.io/badge/Model-Logistic%20Regression-F7931E?style=flat-square)
-![Colab](https://img.shields.io/badge/Environment-Google%20Colab-F9AB00?style=flat-square&logo=google-colab)
+Measured once, on 85,118 payments the model had never seen:
 
-</div>
-
----
-
-## 🧠 Project Overview
-
-An end-to-end **MLOps pipeline** for detecting credit card fraud, built as a Jupyter notebook. The project covers the full ML lifecycle — from data preprocessing and model training to experiment tracking, artifact logging, model registration, and performance monitoring — all managed with **MLflow**.
-
-The dataset used is the [Credit Card Fraud Detection dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) from Kaggle, a highly imbalanced dataset of real anonymized credit card transactions.
-
----
-
-## 📋 Pipeline Steps
-
-### 1. 📦 Setup & Installation
-Installs all required dependencies: `pandas`, `scikit-learn`, and `mlflow==2.22.0`.
-
-### 2. 🔧 Data Loading & Preprocessing
-- Loads `creditcard.csv`
-- Scales the `Amount` and `Time` features using **StandardScaler**
-- Drops the original unscaled columns
-- Separates features (`X`) from the fraud label (`y` — Class 0/1)
-- Splits into **70% training / 30% test** sets with stratification to preserve class balance
-
-### 3. 🏋️ Model Training
-Trains a **Logistic Regression** model with:
-- Solver: `liblinear`
-- `class_weight='balanced'` — handles the severe class imbalance (fraud is rare)
-- Random state: `42` for reproducibility
-
-### 4. 📊 Evaluation Metrics
-The model is evaluated with fraud-focused metrics (accuracy alone is misleading on imbalanced data):
-
-| Metric | Description |
+| Random forest on the test set | |
 |---|---|
-| **AUPRC** | Area Under Precision-Recall Curve — primary metric for fraud detection |
-| **Precision (Fraud)** | Of flagged transactions, how many are actually fraud |
-| **Recall (Fraud)** | Of actual fraud cases, how many were caught |
-| **F1-Score (Fraud)** | Harmonic mean of precision and recall |
-| **Accuracy** | Overall classification accuracy |
+| Frauds caught (recall) | **112 of 142 (79%)** |
+| Alarms that were really fraud (precision) | **90%** |
+| False alarms | 13 among 84,976 honest payments |
+| Average precision | 0.802 (random order: 0.002) |
 
-### 5. 📝 MLflow Experiment Tracking
-Every run is logged to MLflow with:
-- **Parameters** — model type, solver, random state
-- **Metrics** — AUPRC, precision, recall, F1, accuracy
-- **Artifacts** — confusion matrix and classification report saved as `.txt` files
-- **Model artifact** — the trained model saved and versioned
+The random forest was chosen by 5-fold cross-validation on the training part: average precision 0.831, against 0.753 for logistic regression.
 
-### 6. 🗂️ Model Registry
-The trained model is registered in the **MLflow Model Registry** under:
-```
-CreditCardFraudModel_Alezz_Colab
-```
-Model versions can be promoted through stages (Staging → Production) via the MLflow UI.
+Accuracy is left out on purpose. Calling every payment honest would be 99.8% accurate and catch nothing.
 
-### 7. 📡 Performance Monitoring
-The pipeline logs key metrics on each run, enabling monitoring of model drift over time. New data runs can be compared against baseline runs directly in the MLflow UI.
+## Run it
 
----
+Open the notebook in Colab with the button above and choose **Runtime → Run all**. The data downloads by itself, and no GPU is needed. It takes about five minutes.
 
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Language | Python 3.11 |
-| ML Framework | scikit-learn |
-| Experiment Tracking | MLflow 2.22 |
-| Data Processing | Pandas · NumPy |
-| Environment | Google Colab / Jupyter |
-
----
-
-## 🚀 Getting Started
-
-### Option 1 — Google Colab (Recommended)
-
-1. Open the notebook in Google Colab
-2. Upload `creditcard.csv` when prompted
-3. Run all cells in order
-
-```python
-# The notebook will prompt you to upload the dataset
-from google.colab import files
-uploaded = files.upload()
-```
-
-### Option 2 — Local Jupyter
+On your own computer:
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Aalezz/Term-project.git
-cd Term-project
-
-# 2. Install dependencies
-pip install pandas scikit-learn mlflow==2.22.0
-
-# 3. Place creditcard.csv in the project root
-
-# 4. Launch Jupyter
+git clone https://github.com/Aalezz/Term-project.git && cd Term-project
+pip install notebook
 jupyter notebook Term_Project_Alezz_Aldumaini.ipynb
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # compare the runs at localhost:5000
 ```
 
-### Dataset
+## How it works
 
-Download `creditcard.csv` from [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and place it in the project root before running.
+1. **Data.** Downloads the original file, confirms its checksum and removes 1,081 duplicate rows, so no payment is in both training and test.
+2. **Models.** Scores both models by cross-validation. Scaling happens inside each fold.
+3. **Threshold.** Chosen on the training data for the best balance of precision and recall.
+4. **Test and registry.** Tests once, then saves the model, its scores and its threshold in the MLflow model registry.
+5. **Use.** Loads the model back from the registry and scores six payments.
 
----
+## Limits
 
-## 📈 Viewing the MLflow UI
+- The payments are from two days in 2013. A real system would need recent data and regular retraining.
+- The test payments are a random part of the same two days, so results on later days would probably be lower.
+- The notebook does not monitor the model on new data. My [churn project](https://github.com/Aalezz/mlops-Customer-Churn-Prediction) has a drift check.
 
-After running the notebook, an `mlruns/` folder is created locally. To explore experiments visually:
+## Data
 
-```bash
-# Download mlruns from Colab (run inside notebook)
-!zip -r mlruns.zip mlruns
-files.download('mlruns.zip')
+[Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) by the Machine Learning Group of Université Libre de Bruxelles and Worldline.
 
-# Then locally, navigate to the folder containing mlruns/ and run:
-mlflow ui
-```
+## Author
 
-Open [http://localhost:5000](http://localhost:5000) to explore all runs, metrics, artifacts, and registered models.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
----
-
-<div align="center">
-  Built with ❤️ using <a href="https://mlflow.org">MLflow</a> · <a href="https://scikit-learn.org">scikit-learn</a> · <a href="https://colab.research.google.com">Google Colab</a>
-  <br><br>
-  <i>MLOps Term Project — Alezz Aldumaini</i>
-</div>
+Alezz Aldumaini · [Portfolio](https://aalezz.github.io)
